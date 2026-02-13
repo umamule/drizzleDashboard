@@ -3,13 +3,7 @@ import API from "../api/api";
 import { useEffect } from "react";
 
 
-export default function PlantForm({ onClose, onSaved }) {
-  useEffect(() => {
-  document.body.style.overflow = "hidden";
-  return () => {
-    document.body.style.overflow = "auto";
-  };
-}, []);
+export default function PlantForm({ onClose, onSaved, initialData }) {
 
   const [form, setForm] = useState({
     plantName: "",
@@ -18,18 +12,42 @@ export default function PlantForm({ onClose, onSaved }) {
     description: "",
   });
 
-  const change = (k, v) => setForm({ ...form, [k]: v });
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        plantName: initialData.plantName || "",
+        plantCode: initialData.plantCode || "",
+        plantLocation: initialData.plantLocation || "",
+        description: initialData.description || "",
+      });
+    }
+  }, [initialData]);
 
-  const submit = async () => {
+
+  const change = (k, v) => setForm({ ...form, [k]: v });
+const submit = async () => {
+  try {
     if (!form.plantName.trim()) {
       alert("Plant Name required");
       return;
     }
 
-    await API.post("/plants", form);
+    if (initialData) {
+      // EDIT
+      await API.put(`/plants/${initialData.id}`, form);
+    } else {
+      // CREATE
+      await API.post("/plants", form);
+    }
+
     onSaved();
     onClose();
-  };
+
+  } catch (err) {
+    alert(err.response?.data?.message || "Save failed");
+  }
+};
+
 
   return (
     <div className="modal-overlay">

@@ -5,18 +5,61 @@ import CostCenterForm from "../forms/CostCenterForm";
 export default function CostCentersPage() {
   const [rows, setRows] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingRow, setEditingRow] = useState(null);
+
+  // -------- load --------
 
   const load = async () => {
-    const res = await API.get("/cost-centers");
-    setRows(res.data.data || []);
+    try {
+      const res = await API.get("/cost-centers");
+      setRows(res.data.data || []);
+    } catch (err) {
+      alert("Failed to load cost centers");
+    }
   };
 
   useEffect(() => {
     load();
   }, []);
 
+  // -------- open create --------
+
+  const openCreate = () => {
+    setEditingRow(null);
+    setShowForm(true);
+  };
+
+  // -------- open edit --------
+
+  const openEdit = (row) => {
+    setEditingRow(row);
+    setShowForm(true);
+  };
+
+  // -------- close --------
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingRow(null);
+  };
+
+  // -------- delete --------
+
+  const deleteRow = async (id) => {
+    if (!window.confirm("Delete this cost center?")) return;
+
+    try {
+      await API.delete(`/cost-centers/${id}`);
+      load();
+    } catch (err) {
+      alert(err.response?.data?.message || "Delete failed");
+    }
+  };
+
   return (
     <div>
+
+      {/* HEADER */}
 
       <div className="page-header">
         <div>
@@ -24,12 +67,19 @@ export default function CostCentersPage() {
           <p>Manage all cost centers here...</p>
         </div>
 
-        <button className="btn-add" onClick={() => setShowForm(true)}>
+        <button className="btn-add" onClick={openCreate}>
           + Create Cost Center
         </button>
       </div>
 
-      <input className="search-box" placeholder="Search cost center..." />
+      {/* SEARCH UI */}
+
+      <input
+        className="search-box"
+        placeholder="Search cost center..."
+      />
+
+      {/* TABLE */}
 
       <table>
         <thead>
@@ -40,13 +90,15 @@ export default function CostCentersPage() {
             <th>Plant</th>
             <th>Department</th>
             <th>Description</th>
+            <th>Action</th>
           </tr>
         </thead>
 
         <tbody>
+
           {rows.length === 0 && (
             <tr>
-              <td colSpan="6">No cost centers found.</td>
+              <td colSpan="7">No cost centers found.</td>
             </tr>
           )}
 
@@ -58,15 +110,36 @@ export default function CostCentersPage() {
               <td>{c.plant?.plantName}</td>
               <td>{c.department?.depName}</td>
               <td>{c.description}</td>
+
+              <td>
+                <button
+                  className="btn-edit"
+                  onClick={() => openEdit(c)}
+                >
+                  Edit
+                </button>
+
+                <button
+                  className="btn-delete"
+                  onClick={() => deleteRow(c.id)}
+                >
+                  Delete
+                </button>
+              </td>
+
             </tr>
           ))}
+
         </tbody>
       </table>
 
+      {/* MODAL */}
+
       {showForm && (
         <CostCenterForm
-          onClose={() => setShowForm(false)}
+          onClose={closeForm}
           onSaved={load}
+          initialData={editingRow}
         />
       )}
 

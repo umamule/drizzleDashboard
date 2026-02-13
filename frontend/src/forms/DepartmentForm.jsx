@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import API from "../api/api";
 
-export default function DepartmentForm({ onClose, onSaved }) {
+export default function DepartmentForm({ onClose, onSaved, initialData }) {
   const [plants, setPlants] = useState([]);
+
   const [form, setForm] = useState({
     plantId: "",
     depName: "",
     depCode: "",
     depDescription: "",
   });
+
+  // -------- load plants --------
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -24,19 +27,54 @@ export default function DepartmentForm({ onClose, onSaved }) {
     setPlants(res.data.data || []);
   };
 
-  const change = (k, v) => setForm({ ...form, [k]: v });
+  // -------- edit prefill --------
+
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        plantId: initialData.plantId || "",
+        depName: initialData.depName || "",
+        depCode: initialData.depCode || "",
+        depDescription: initialData.depDescription || "",
+      });
+    }
+  }, [initialData]);
+
+  // -------- safe change (no stale state bug) --------
+
+  const change = (k, v) => {
+    setForm(prev => ({
+      ...prev,
+      [k]: v
+    }));
+  };
+
+  // -------- submit --------
 
   const submit = async () => {
-    if (!form.plantId) return alert("Select Plant");
-    if (!form.depName.trim()) return alert("Department Name required");
+    try {
+      if (!form.plantId) return alert("Select Plant");
+      if (!form.depName.trim()) return alert("Department Name required");
 
-    await API.post("/departments", {
-      ...form,
-      plantId: Number(form.plantId),
-    });
+      const payload = {
+        ...form,
+        plantId: Number(form.plantId),
+      };
 
-    onSaved();
-    onClose();
+      if (initialData) {
+        // EDIT
+        await API.put(`/departments/${initialData.id}`, payload);
+      } else {
+        // CREATE
+        await API.post("/departments", payload);
+      }
+
+      onSaved();
+      onClose();
+
+    } catch (err) {
+      alert(err.response?.data?.message || "Save failed");
+    }
   };
 
   return (
@@ -44,7 +82,7 @@ export default function DepartmentForm({ onClose, onSaved }) {
       <div className="modal-card">
 
         <div className="modal-header">
-          <h2>Create Department</h2>
+          <h2>{initialData ? "Edit Department" : "Create Department"}</h2>
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
 
@@ -55,7 +93,7 @@ export default function DepartmentForm({ onClose, onSaved }) {
           <select
             className="form-input"
             value={form.plantId}
-            onChange={e => change("plantId", e.target.value)}
+            onChange={e => change("plantId", Number(e.target.value))}
           >
             <option value="">Select Plant</option>
             {plants.map(p => (
@@ -98,7 +136,7 @@ export default function DepartmentForm({ onClose, onSaved }) {
 
         <div className="form-actions">
           <button className="btn-primary" onClick={submit}>
-            Save Department
+            {initialData ? "Update Department" : "Save Department"}
           </button>
 
           <button className="btn-secondary" onClick={onClose}>

@@ -5,6 +5,7 @@ import PlantForm from "../forms/PlantForm";
 export default function PlantsPage() {
   const [plants, setPlants] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingPlant, setEditingPlant] = useState(null);
 
   const loadPlants = async () => {
     const res = await API.get("/plants");
@@ -14,6 +15,31 @@ export default function PlantsPage() {
   useEffect(() => {
     loadPlants();
   }, []);
+
+  // -------- delete --------
+
+  const deletePlant = async (id) => {
+    if (!window.confirm("Delete this plant?")) return;
+
+    try {
+      await API.delete(`/plants/${id}`);
+      loadPlants();
+    } catch (err) {
+      alert(err.response?.data?.message || "Delete failed");
+    }
+  };
+
+  // -------- open edit --------
+
+  const openEdit = (plant) => {
+    setEditingPlant(plant);
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingPlant(null);
+  };
 
   return (
     <div>
@@ -45,13 +71,14 @@ export default function PlantsPage() {
             <th>Plant Code</th>
             <th>Location</th>
             <th>Description</th>
+            <th>Action</th>
           </tr>
         </thead>
 
         <tbody>
           {plants.length === 0 && (
             <tr>
-              <td colSpan="5">No plant found.</td>
+              <td colSpan="6">No plant found.</td>
             </tr>
           )}
 
@@ -62,6 +89,23 @@ export default function PlantsPage() {
               <td>{p.plantCode}</td>
               <td>{p.plantLocation}</td>
               <td>{p.description}</td>
+
+              <td>
+                <button
+                  className="btn-edit"
+                  onClick={() => openEdit(p)}
+                >
+                  Edit
+                </button>
+
+                <button
+                  className="btn-delete"
+                  onClick={() => deletePlant(p.id)}
+                >
+                  Delete
+                </button>
+              </td>
+
             </tr>
           ))}
         </tbody>
@@ -69,8 +113,9 @@ export default function PlantsPage() {
 
       {showForm && (
         <PlantForm
-          onClose={() => setShowForm(false)}
+          onClose={closeForm}
           onSaved={loadPlants}
+          initialData={editingPlant}
         />
       )}
 
