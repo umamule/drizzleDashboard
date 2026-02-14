@@ -1,64 +1,27 @@
 import { useEffect, useState } from "react";
 import API from "../api/api";
 
-export default function CostCenterForm({ onClose, onSaved, initialData }) {
-  const [plants, setPlants] = useState([]);
-  const [departments, setDepartments] = useState([]);
+
+export default function PlantForm({ onClose, onSaved, initialData }) {
 
   const [form, setForm] = useState({
-    plantId: "",
-    depId: "",
-    costCenterName: "",
-    costCenterCode: "",
+    plantName: "",
+    plantCode: "",
+    plantLocation: "",
     description: "",
   });
-
-  // -------- load plants --------
-
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    loadPlants();
-
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, []);
-
-  const loadPlants = async () => {
-    const res = await API.get("/plants");
-    setPlants(res.data.data || []);
-  };
-
-  // -------- load departments by plant --------
-
-  const loadDepartments = async (plantId) => {
-    const res = await API.get("/departments");
-    const all = res.data.data || [];
-
-    const filtered = all.filter(d =>
-      d.plantId === plantId || d.plant?.id === plantId
-    );
-
-    setDepartments(filtered);
-  };
 
   // -------- edit prefill --------
 
   useEffect(() => {
-    if (initialData) {
-      const pid = initialData.plantId;
-      const did = initialData.depId;
+    if (!initialData) return;
 
-      setForm({
-        plantId: pid,
-        depId: did,
-        costCenterName: initialData.costCenterName || "",
-        costCenterCode: initialData.costCenterCode || "",
-        description: initialData.description || "",
-      });
-
-      if (pid) loadDepartments(pid);
-    }
+    setForm({
+      plantName: initialData.plantName || "",
+      plantCode: initialData.plantCode || "",
+      plantLocation: initialData.plantLocation || "",
+      description: initialData.description || "",
+    });
   }, [initialData]);
 
   // -------- safe change --------
@@ -70,41 +33,21 @@ export default function CostCenterForm({ onClose, onSaved, initialData }) {
     }));
   };
 
-  // -------- plant change --------
-
-  const onPlantChange = (v) => {
-    const plantId = Number(v);
-
-    setForm(prev => ({
-      ...prev,
-      plantId,
-      depId: ""
-    }));
-
-    setDepartments([]);
-    loadDepartments(plantId);
-  };
-
   // -------- submit --------
 
   const submit = async () => {
     try {
-      if (!form.plantId) return alert("Select Plant");
-      if (!form.depId) return alert("Select Department");
-      if (!form.costCenterName.trim()) return alert("Name required");
-
-      const payload = {
-        ...form,
-        plantId: Number(form.plantId),
-        depId: Number(form.depId),
-      };
+      if (!form.plantName.trim()) {
+        alert("Plant Name required");
+        return;
+      }
 
       if (initialData) {
         // EDIT
-        await API.put(`/cost-centers/${initialData.id}`, payload);
+        await API.put(`/plants/${initialData.id}`, form);
       } else {
         // CREATE
-        await API.post("/cost-centers", payload);
+        await API.post("/plants", form);
       }
 
       onSaved();
@@ -119,69 +62,46 @@ export default function CostCenterForm({ onClose, onSaved, initialData }) {
     <div className="modal-overlay">
       <div className="modal-card">
 
+        {/* HEADER */}
+
         <div className="modal-header">
-          <h2>
-            {initialData ? "Edit Cost Center" : "Create Cost Center"}
-          </h2>
-          <button className="modal-close" onClick={onClose}>×</button>
+          <h3>
+            {initialData ? "Edit Plant" : "Create Plant"}
+          </h3>
+          <button className="modal-close" onClick={onClose}>
+            ×
+          </button>
         </div>
 
-        {/* Plant */}
+        {/* FORM */}
 
         <div className="form-group">
-          <label>Plant *</label>
-          <select
-            className="form-input"
-            value={form.plantId}
-            onChange={e => onPlantChange(e.target.value)}
-          >
-            <option value="">Select Plant</option>
-            {plants.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.plantName}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Department */}
-
-        <div className="form-group">
-          <label>Department *</label>
-          <select
-            className="form-input"
-            value={form.depId}
-            onChange={e => change("depId", Number(e.target.value))}
-            disabled={!form.plantId}
-          >
-            <option value="">Select Department</option>
-            {departments.map(d => (
-              <option key={d.id} value={d.id}>
-                {d.depName}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Fields */}
-
-        <div className="form-group">
-          <label>Cost Center Name *</label>
+          <label>Plant Name *</label>
           <input
             className="form-input"
-            placeholder="Enter Name"
-            value={form.costCenterName}
-            onChange={e => change("costCenterName", e.target.value)}
+            placeholder="Enter Plant Name"
+            value={form.plantName}
+            onChange={e => change("plantName", e.target.value)}
           />
         </div>
 
         <div className="form-group">
-          <label>Cost Center Code</label>
+          <label>Plant Code</label>
           <input
             className="form-input"
-            placeholder="Enter Code"
-            value={form.costCenterCode}
-            onChange={e => change("costCenterCode", e.target.value)}
+            placeholder="Enter Plant Code"
+            value={form.plantCode}
+            onChange={e => change("plantCode", e.target.value)}
+          />
+        </div>
+
+        <div className="form-group">
+          <label>Plant Location</label>
+          <input
+            className="form-input"
+            placeholder="Enter Plant Location"
+            value={form.plantLocation}
+            onChange={e => change("plantLocation", e.target.value)}
           />
         </div>
 
@@ -189,16 +109,17 @@ export default function CostCenterForm({ onClose, onSaved, initialData }) {
           <label>Description</label>
           <textarea
             className="form-textarea"
+            placeholder="Enter Description"
             value={form.description}
             onChange={e => change("description", e.target.value)}
           />
         </div>
 
-        {/* Actions */}
+        {/* ACTIONS */}
 
         <div className="form-actions">
           <button className="btn-primary" onClick={submit}>
-            {initialData ? "Update Cost Center" : "Save Cost Center"}
+            {initialData ? "Update Plant" : "Save Plant"}
           </button>
 
           <button className="btn-secondary" onClick={onClose}>
